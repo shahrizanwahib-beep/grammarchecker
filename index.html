@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pemeriksa Tatabahasa & Ejaan Bahasa Melayu</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f9f9f9; }
+    textarea { width: 100%; height: 150px; padding: 10px; }
+    button { margin-top: 10px; padding: 10px 15px; }
+    .result { margin-top: 20px; }
+    .error { background-color: #ffecec; padding: 5px; margin-bottom: 5px; border-left: 4px solid #f44336; }
+  </style>
+</head>
+<body>
+  <h2>Pemeriksa Tatabahasa & Ejaan (BM Malaysia)</h2>
+  <textarea id="inputText" placeholder="Taip teks anda di sini..."></textarea>
+  <button onclick="checkText()">Periksa</button>
+  <div class="result" id="result"></div>
+
+  <script>
+    async function checkText() {
+      const text = document.getElementById('inputText').value;
+      const resultDiv = document.getElementById('result');
+      resultDiv.innerHTML = 'Memeriksa...';
+
+      try {
+        const res = await fetch('https://api.languagetool.org/v2/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            text: text,
+            language: 'ms' // Malay
+          })
+        });
+
+        const data = await res.json();
+        if (data.matches.length === 0) {
+          resultDiv.innerHTML = '<p>Tiada kesalahan dikesan ✅</p>';
+        } else {
+          resultDiv.innerHTML = '<h3>Kesalahan Dikesan:</h3>';
+          data.matches.forEach(match => {
+            const replacement = match.replacements.length > 0 ? 
+              'Cadangan: ' + match.replacements.map(r => r.value).join(', ') : 'Tiada cadangan';
+            resultDiv.innerHTML += `<div class="error">
+              <strong>${match.message}</strong><br>
+              Bahagian: "${text.substring(match.offset, match.offset + match.length)}"<br>
+              ${replacement}
+            </div>`;
+          });
+        }
+      } catch (err) {
+        resultDiv.innerHTML = 'Ralat: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
